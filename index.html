@@ -3,19 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QRつきシェア画像メーカー – URL貼って1枚で共有</title>
+<title>QR付きシェアカードメーカー – URL貼って1枚で共有</title>
 <style>
+  /* ===============================
+     ベース配色とレイアウト
+     - 変数: テーマカラー
+     - 文字: system-ui 系で可読性優先
+     =============================== */
   :root{--bg:#0f172a;--panel:#111827;--muted:#94a3b8;--accent:#22d3ee}
   *{box-sizing:border-box}
-  body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a 40%);color:#e5e7eb;
-       font:15px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,system-ui,Roboto,Helvetica,Arial}
-  header{padding:18px 16px 8px} h1{margin:0;font-size:20px}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,#0b1220,#0f172a 40%);
+    color:#e5e7eb;
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,system-ui,Roboto,Helvetica,Arial
+  }
+  header{padding:18px 16px 8px}
+  h1{margin:0;font-size:20px}
   main{max-width:1024px;margin:0 auto;padding:12px}
   .card{background:var(--panel);border:1px solid #1f2937;border-radius:14px;padding:14px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
   label{font-size:13px;color:#cbd5e1}
-  input,textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e5e7eb}
+  input,textarea,select{
+    width:100%;padding:10px 12px;border-radius:10px;
+    border:1px solid #334155;background:#0b1220;color:#e5e7eb
+  }
   textarea{min-height:88px}
   button{border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
   .primary{background:var(--accent);color:#0b1220}
@@ -30,9 +43,17 @@
   th,td{border-bottom:1px solid #243244;padding:8px 6px;vertical-align:middle}
   th{color:#cbd5e1;text-align:left}
   td .act{display:inline-flex;gap:6px}
-  .chip{display:inline-block;background:#0b1220;border:1px solid #334155;border-radius:999px;padding:4px 8px;margin-right:6px;color:#e5e7eb;font-size:12px}
+  .chip{
+    display:inline-block;background:#0b1220;border:1px solid #334155;
+    border-radius:999px;padding:4px 8px;margin-right:6px;color:#e5e7eb;font-size:12px
+  }
 
-  /* Color UI */
+  /* ===============================
+     カラーUI（色選択まわり）
+     - スウォッチ（固定色）
+     - スペクトラム（HSLのS/L）
+     - Hue スライダー
+     =============================== */
   #colorPanel{margin-top:4px;background:#0b1220;border:1px solid #334155;border-radius:10px;padding:10px}
   .swatchGrid{display:grid;grid-template-columns:repeat(10, minmax(0,1fr));gap:6px}
   .swatch{height:24px;border-radius:6px;border:1px solid #2a364a;cursor:pointer}
@@ -47,7 +68,7 @@
 <body>
 
 <header>
-  <h1>QRつきシェア画像メーカー</h1>
+  <h1>QR付きシェアカードメーカー</h1>
   <p style="margin:.4rem 0 0; color:#94a3b8; font-size:13px;
      background:#0b1220; border:1px solid #334155; padding:6px 10px; border-radius:8px;">
     ① リンク先URLを貼る　② 用途とスタイルを選ぶ　③ <b>カードを作る</b> → 保存/共有
@@ -56,17 +77,14 @@
 
 <main>
   <div class="card">
+    <!-- 入力欄（URL / テンプレ / 用途 / 比率） -->
     <div class="grid">
       <label>リンク先URL（QRに入れます）
         <input id="url" type="text" placeholder="https://example.com">
       </label>
       <label>スタイル
         <select id="tpl">
-          <option>Minimal</option>
-          <option>Photo</option>
-          <option>Bold</option>
-          <option>Poster</option>
-          <option>Glass</option>
+          <option>Minimal</option><option>Photo</option><option>Bold</option><option>Poster</option><option>Glass</option>
         </select>
       </label>
       <label>用途
@@ -80,13 +98,27 @@
       </label>
       <label>比率
         <select id="ratio">
-          <option value="1080x1080">正方形 1080x1080</option>
-          <option value="1080x1350" selected>縦長 1080x1350</option>
-          <option value="1200x630">横長 1200x630</option>
+          <!-- よく使う比率をプリセット -->
+          <option value="1080x1080">正方形 1080×1080（1:1）</option>
+          <option value="1080x1350" selected>縦長 1080×1350（4:5）</option>
+          <option value="1200x630">横長 1200×630（約1.91:1 / OG）</option>
+          <option value="1080x1920">縦長 1080×1920（9:16 / ストーリー）</option>
+          <option value="1920x1080">横長 1920×1080（16:9）</option>
+          <option value="custom">カスタム…</option>
         </select>
+      </label>
+      <!-- カスタム比率入力（ratio=custom で表示） -->
+      <label id="customRatio" class="hide">
+        カスタム（px）
+        <div class="row">
+          <input id="cusW" type="number" min="300" value="1080" style="max-width:120px"> ×
+          <input id="cusH" type="number" min="300" value="1920" style="max-width:120px">
+          <span class="muted">最小300px。大きいほど高解像度。</span>
+        </div>
       </label>
     </div>
 
+    <!-- タイトルとカラー設定 -->
     <div class="grid" style="margin-top:8px">
       <label>タイトル（名前 / 店名 / 見出しなど）
         <input id="title" type="text" placeholder="(no title)">
@@ -94,21 +126,29 @@
 
       <label style="grid-column:1/-1">色（空欄で自動）
         <div id="colorPanel">
+          <!-- 固定スウォッチ群（クリックで選択） -->
           <div class="swatchGrid" id="swatches"></div>
+
+          <!-- 入力・プレビュー・Hueスライダー -->
           <div class="colorRow">
             <div id="colorPreview" title="現在の色"></div>
             <input type="text" id="color" placeholder="#22d3ee / hsl(200,70%,50%)" style="flex:1">
             <input type="color" id="colorInput">
             <label>H: <input type="range" id="hue" min="0" max="360" value="200"></label>
-            <label class="muted" style="margin-left:auto;"><input id="useGrad" type="checkbox" checked> 選んだ色でグラデーションにする</label>
+            <label class="muted" style="margin-left:auto;">
+              <input id="useGrad" type="checkbox" checked> 選んだ色でグラデーションにする
+            </label>
           </div>
+
+          <!-- HSL スペクトラム（x=彩度S, y=明度L） -->
           <div id="specWrap">
             <canvas id="spec" width="180" height="120"></canvas>
-            <div class="muted">キャンバス内をドラッグして彩度(S)と明度(L)を調整。<br>Hueスライダーで色相変更。どの方法でもOK。</div>
+            <div class="muted">キャンバス内ドラッグで彩度/明度、スライダーで色相。</div>
           </div>
         </div>
       </label>
 
+      <!-- 出力オプション -->
       <label><input id="withQR" type="checkbox" checked> QRを埋め込む</label>
       <label><input id="showHost" type="checkbox" checked> 文字のリンクも表示</label>
       <label>フッター表示
@@ -120,43 +160,40 @@
       </label>
     </div>
 
-    <!-- フリーフォーム -->
+    <!-- 用途別入力欄（切替表示） -->
     <div id="box-free" class="grid" style="margin-top:8px">
       <label style="grid-column:1/-1">要点（行数は自由）
         <textarea id="bullets" placeholder="• 箇条書きを何行でも"></textarea>
       </label>
     </div>
 
-    <!-- プロフィール -->
     <div id="box-profile" class="grid hide" style="margin-top:8px">
       <label>肩書き / ひとこと <input id="pf-sub" type="text" placeholder="Designer / Tokyo"></label>
       <label>追加リンク1 <input id="pf-l2" type="text" placeholder="https://x.com/you など"></label>
       <label>追加リンク2 <input id="pf-l3" type="text" placeholder="https://instagram.com/you など"></label>
-      <div class="muted" style="grid-column:1/-1">※上の「リンク先URL」がメイン（QRに使用）。追加リンクはカード内チップに表示。</div>
+      <div class="muted" style="grid-column:1/-1">※「リンク先URL」がメイン（QRに使用）。追加リンクはカード内チップに表示。</div>
     </div>
 
-    <!-- アクセス / 場所案内 -->
     <div id="box-place" class="grid hide" style="margin-top:8px">
       <label>住所 <input id="pl-addr" type="text" placeholder="東京都◯◯区…"></label>
       <label>営業時間 <input id="pl-hours" type="text" placeholder="平日 11:00–20:00 / 土日 10:00–19:00"></label>
       <label>電話 <input id="pl-tel" type="text" placeholder="03-XXXX-YYYY"></label>
-      <div class="muted" style="grid-column:1/-1">※「リンク先URL」に地図リンク（Google Maps 等）を入れると便利です。</div>
+      <div class="muted" style="grid-column:1/-1">※地図リンクをメインURLへ。</div>
     </div>
 
-    <!-- HOW TO -->
     <div id="box-howto" class="grid hide" style="margin-top:8px">
       <label style="grid-column:1/-1">手順（行数は自由）
-        <textarea id="ht-steps" placeholder="1. 〜 を開く&#10;2. ボタンをタップ…（何行でも）"></textarea>
+        <textarea id="ht-steps" placeholder="1. 〜 を開く&#10;2. ボタンをタップ…"></textarea>
       </label>
     </div>
 
-    <!-- チェックリスト -->
     <div id="box-check" class="grid hide" style="margin-top:8px">
       <label style="grid-column:1/-1">項目（行数は自由）
-        <textarea id="cl-items" placeholder="・パスポート&#10;・チケット&#10;・充電器…（何行でも）"></textarea>
+        <textarea id="cl-items" placeholder="・パスポート&#10;・チケット&#10;・充電器…"></textarea>
       </label>
     </div>
 
+    <!-- 画像入力と濃さ -->
     <div class="grid" style="margin-top:8px">
       <label>背景画像（PNG/JPEG/WEBP/GIF）
         <input id="bgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
@@ -164,17 +201,19 @@
       <label>背景の濃さ <input id="bgdim" type="range" min="0" max="90" value="40"></label>
     </div>
 
+    <!-- 実行ボタンと状態表示 -->
     <div class="row" style="margin-top:8px">
       <button class="primary" id="gen">カードを作る</button>
       <button class="ghost" id="save">保存 / 共有</button>
       <span class="muted" id="status"></span>
     </div>
 
+    <!-- キャンバス表示 / フォールバック画像 -->
     <div id="out"><canvas id="cv"></canvas></div>
     <div id="dl" class="muted" style="margin-top:8px"></div>
   </div>
 
-  <!-- 履歴（localStorage） -->
+  <!-- 履歴（localStorage に保存） -->
   <div id="histWrap" class="card">
     <div class="row">
       <input id="presetName" placeholder="保存名（例: 8/11 プロフ更新）" style="flex:1">
@@ -189,446 +228,576 @@
   </div>
 </main>
 
-<!-- jQuery（CDN） -->
+<!-- 依存CDN（jQuery / Qrious） -->
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"
         integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
         crossorigin="anonymous"></script>
-<!-- QR生成（Qrious） -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
 
 <script>
+/* ============================================================================
+   Share Card Maker with QR（コメント付き）
+   - 目的：入力情報からSNS等で共有しやすい画像をCanvasで生成
+   - 依存：jQuery（UI操作）, Qrious（QRコード生成）
+   - 設計：UI値を読み取り → レイアウト計算 → 背景/本文/QR/フッターを順に描画
+   - 提出向けメモ：
+     * 描画寸法はキャンバスの高さを基準に相対算出（可搬性/解像度対応）
+     * 色は「入力色 or URL由来の擬似ハッシュ色」を採用。空なら自動グラデ。
+     * localStorageに設定スナップショットを保存/復元可能（端末内のみ）
+   ============================================================================ */
 $(function(){
-  const S = { bgImg:null };
-  const LS_PREFIX = 'SCSV5:';
+  /* -----------------------------
+     状態と定数
+     ----------------------------- */
+  const LS = 'SCSV6:';  // localStorage key prefix（将来の破壊的変更に備えバージョン付け）
+  const MODES = ['free','profile','place','howto','check'];
+  // S: 全体状態（色のHSL/ドラッグ中フラグ/背景画像）
+  const S = { bgImg:null, H:200, S:70, L:50, dragging:false };
 
-  // ===== 用途のUI切替 =====
-  $('#mode').on('change', syncBoxes);
-  function syncBoxes(){
-    const v = $('#mode').val();
-    ['free','profile','place','howto','check'].forEach(m=>{
-      $('#box-'+m).toggleClass('hide', v!==m);
-    });
-  } syncBoxes();
+  /* -----------------------------
+     用途の切替（表示する入力欄を限定）
+     - select#mode の値に応じて該当ブロック以外は .hide
+     ----------------------------- */
+  $('#mode')
+    .on('change', ()=> MODES.forEach(m=>$('#box-'+m).toggleClass('hide', $('#mode').val()!==m)))
+    .trigger('change'); // 初期表示反映
 
-  // ===== 背景画像 =====
-  $('#bgfile').on('change', async function(e){
-    const f = e.target.files[0]; if(!f){ S.bgImg=null; return; }
-    if(!/image\/(png|jpeg|jpg|webp|gif)/i.test(f.type)){
-      S.bgImg=null; $('#status').text('非対応形式（HEIC不可）'); return;
+  /* -----------------------------
+     比率の切り替え（custom で追加欄を表示）
+     ----------------------------- */
+  $('#ratio')
+    .on('change', function(){
+      const isCustom = $(this).val()==='custom';
+      $('#customRatio').toggleClass('hide', !isCustom);
+    })
+    .trigger('change');
+
+  /* -----------------------------
+     背景画像の読み込み
+     - 受け入れ: PNG/JPEG/WEBP/GIF（HEICはブラウザ互換の都合で不可）
+     - decode()で描画前に完全デコードを保証
+     ----------------------------- */
+  $('#bgfile').on('change', async e=>{
+    const f=e.target.files[0];
+    if(!f){ S.bgImg=null; return; }
+    if(!/image\/(png|jpe?g|webp|gif)/i.test(f.type)){
+      S.bgImg=null; return $('#status').text('非対応形式（HEIC不可）');
     }
-    const url=URL.createObjectURL(f); const img=new Image(); img.src=url; await img.decode();
-    S.bgImg=img; $('#status').text('背景画像OK');
+    const img=new Image();
+    img.src=URL.createObjectURL(f);
+    await img.decode();            // 画像が実際に描ける状態になるまで待つ
+    S.bgImg=img;
+    $('#status').text('背景画像OK');
   });
 
-  // ===== 色UI（パレット＋input[type=color]＋スペクトラム＋HSLスライダー） =====
-  const presetColors = [
+  /* -----------------------------
+     カラーUIの初期化
+     - スウォッチ: よく使う色を配列で用意し、クリックで反映
+     - Hue/S/L: Hueはrange、S/Lはスペクトラムキャンバス上のポインタ操作
+     - willReadFrequently: getImageData頻発のためブラウザ最適化ヒント
+     ----------------------------- */
+  const presets=[
     '#0ea5e9','#22d3ee','#06b6d4','#34d399','#10b981','#a3e635',
-    '#fbbf24','#f59e0b','#ef4444','#ec4899',
-    '#8b5cf6','#6366f1','#94a3b8','#111827','#0b1220','#ffffff'
+    '#fbbf24','#f59e0b','#ef4444','#ec4899','#8b5cf6','#6366f1',
+    '#94a3b8','#111827','#0b1220','#ffffff'
   ];
-  const $sw = $('#swatches');
-  presetColors.forEach(c=>{
-    const d=$('<div class="swatch">').css('background',c).attr('data-color',c);
-    $sw.append(d);
-  });
-  const $color = $('#color');
-  const $colorInput = $('#colorInput');
-  const $preview = $('#colorPreview');
-  const $spec = $('#spec');
-  const ctxSpec = $spec.get(0).getContext('2d', {willReadFrequently:true});
-  const $hue = $('#hue');
-  let H=200, S_=70, L_=50; // HSL
-  paintSpectrum();
+  $('#swatches').html(presets.map(c=>`<div class="swatch" data-color="${c}" style="background:${c}"></div>`).join(''));
 
-  // swatch click
-  $sw.on('click', '.swatch', function(){
-    const c=$(this).data('color'); setColor(c);
-  });
-  // input[type=color]
-  $colorInput.on('input', function(){ setColor(this.value); });
-  // 直接テキスト入力
-  $color.on('change', function(){ setColor($(this).val()); });
-  function setColor(css){
+  const $spec=$('#spec');
+  const ctxSpec=$spec.get(0).getContext('2d',{willReadFrequently:true});
+
+  /**
+   * setColor
+   * @param {string} css - CSS色文字列（#hex / hsl() / rgb() / 空文字）
+   * - 入力欄/プレビューを更新。hsl形式の場合は内部HSLにも反映。
+   */
+  const setColor=css=>{
     if(css==null) return;
-    $color.val(css);
-    $preview.css('background', css || 'transparent');
-    // hsl(...) なら内部HSLも寄せる
-    const m = String(css).match(/hsl\((\d+),\s*([\d.]+)%?,\s*([\d.]+)%?\)/i);
-    if(m){ H=+m[1]; S_=+m[2]; L_=+m[3]; $hue.val(H); paintSpectrum(true); }
+    $('#color').val(css);
+    $('#colorPreview').css('background', css||'transparent');
+    const m=String(css).match(/hsl\((\d+),\s*([\d.]+)%?,\s*([\d.]+)%?\)/i);
+    if(m){ S.H=+m[1]; S.S=+m[2]; S.L=+m[3]; $('#hue').val(S.H); paintSpectrum(true); }
+  };
+
+  // スウォッチ/入力イベント
+  $('#swatches').on('click','.swatch',e=>setColor(e.target.dataset.color));
+  $('#colorInput').on('input', function(){ setColor(this.value); });
+  $('#color').on('change', function(){ setColor($(this).val()); });
+  $('#hue').on('input', function(){ S.H=+this.value; paintSpectrum(true); });
+
+  /**
+   * HSL→RGB 変換（数式は有名な参照実装）
+   * - s, l は 0..100。戻りは [r,g,b] 0..255
+   */
+  function hslToRgb(h,s,l){
+    s/=100; l/=100;
+    const k=n=> (n+h/30)%12;
+    const a=s*Math.min(l,1-l);
+    const f=n=> l - a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+    return [Math.round(255*f(0)),Math.round(255*f(8)),Math.round(255*f(4))];
   }
-  // Hue スライダー
-  $hue.on('input', function(){ H=+this.value; paintSpectrum(true); });
-  // スペクトラム描画（x=彩度S, y=明度L）
-  function paintSpectrum(updateColor=false){
+
+  /**
+   * 彩度/明度スペクトラムの再描画
+   * @param {boolean} update - trueならテキストボックスにも hsl(...) を書き戻す
+   */
+  function paintSpectrum(update=false){
     const w=$spec.attr('width'), h=$spec.attr('height');
-    const img = ctxSpec.createImageData(w,h);
+    const img=ctxSpec.createImageData(w,h);
+    // 各ピクセルに (S:横方向, L:縦方向) のHSLを割当ててRGB計算
     for(let y=0;y<h;y++){
       for(let x=0;x<w;x++){
-        const s = x/(w-1)*100;
-        const l = 100 - y/(h-1)*100;
-        const [r,g,b]=hslToRgb(H,s,l);
+        const s=x/(w-1)*100, l=100-y/(h-1)*100;
+        const [r,g,b]=hslToRgb(S.H,s,l);
         const i=(y*w+x)*4; img.data[i]=r; img.data[i+1]=g; img.data[i+2]=b; img.data[i+3]=255;
       }
     }
     ctxSpec.putImageData(img,0,0);
-    // マーカー
-    const mx=Math.round(S_/100*(w-1)), my=Math.round((100-L_)/100*(h-1));
-    ctxSpec.strokeStyle='#fff'; ctxSpec.lineWidth=2;
-    ctxSpec.beginPath(); ctxSpec.arc(mx,my,6,0,Math.PI*2); ctxSpec.stroke();
+    // 現在値の丸マーカー
+    const mx=Math.round(S.S/100*(w-1)), my=Math.round((100-S.L)/100*(h-1));
+    ctxSpec.strokeStyle='#fff'; ctxSpec.lineWidth=2; ctxSpec.beginPath(); ctxSpec.arc(mx,my,6,0,Math.PI*2); ctxSpec.stroke();
 
-    if(updateColor){
-      const css = `hsl(${H} ${Math.round(S_)}% ${Math.round(L_)}%)`;
-      $color.val(css); $preview.css('background', css);
+    if(update){
+      const css=`hsl(${S.H} ${Math.round(S.S)}% ${Math.round(S.L)}%)`;
+      $('#color').val(css);
+      $('#colorPreview').css('background', css);
     }
   }
-  // スペクトラム操作
-  let dragging=false;
-  $spec.on('pointerdown', e=>{ dragging=true; pickFromEvent(e); $spec.get(0).setPointerCapture(e.pointerId); });
-  $spec.on('pointermove', e=>{ if(dragging) pickFromEvent(e); });
-  $spec.on('pointerup pointercancel', e=>{ dragging=false; });
-  function pickFromEvent(e){
-    const rect=$spec.get(0).getBoundingClientRect();
-    const x=Math.min(Math.max(0, e.clientX-rect.left), rect.width);
-    const y=Math.min(Math.max(0, e.clientY-rect.top),  rect.height);
-    S_ = (x/rect.width)*100;
-    L_ = 100 - (y/rect.height)*100;
+
+  // スペクトラム上のポインタイベント（ドラッグでS/Lを更新）
+  $spec.on('pointerdown',e=>{ S.dragging=true; pick(e); e.target.setPointerCapture(e.pointerId); });
+  $spec.on('pointermove',e=>{ if(S.dragging) pick(e); });
+  $spec.on('pointerup pointercancel',()=>{ S.dragging=false; });
+
+  function pick(e){
+    const r=$spec.get(0).getBoundingClientRect();
+    const x=Math.min(Math.max(0,e.clientX-r.left),r.width);
+    const y=Math.min(Math.max(0,e.clientY-r.top), r.height);
+    S.S=(x/r.width)*100;
+    S.L=100-(y/r.height)*100;
     paintSpectrum(true);
   }
-  function hslToRgb(h,s,l){
-    s/=100; l/=100;
-    const k=n=> (n + h/30) % 12;
-    const a=s*Math.min(l,1-l);
-    const f=n=> l - a*Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n),1)));
-    return [Math.round(255*f(0)), Math.round(255*f(8)), Math.round(255*f(4))];
-  }
 
-  // 初期カラー（空＝自動グラデ）
+  // 初期色：空文字＝自動グラデ（URL由来）
   setColor('');
+  paintSpectrum();
 
-  // ===== 生成 =====
-  $('#gen').on('click', function(){
+  /* -----------------------------
+     画像生成（キャンバスへ描画）
+     - レイアウトはキャンバス高に対する比率で決定
+     - 先にQR/フッターの高さを見積もり、本文領域を確定
+     ----------------------------- */
+  $('#gen').on('click', ()=>{
     try{
-      const {w,h} = parseRatio($('#ratio').val());
-      let url   = $.trim($('#url').val());
-      const hasUrl = !!url;
-      const title = $.trim($('#title').val()) || '(no title)';
-      const style = $('#tpl').val();
-      const cv = $('#cv').get(0); cv.width=w; cv.height=h; const ctx=cv.getContext('2d');
+      // 入力値の収集
+      const {w,h}=parseRatio($('#ratio').val());
+      let url=$.trim($('#url').val());
+      const hasUrl=!!url;
+      const title=$.trim($('#title').val())||'(no title)';
+      const style=$('#tpl').val();
 
-      // 背景（手動色＋グラデトグル対応）
-      const accent = pickColor(url, $.trim($('#color').val()), $('#useGrad').prop('checked'));
+      // キャンバス準備
+      const cv=$('#cv').get(0); cv.width=w; cv.height=h;
+      const ctx=cv.getContext('2d');
+
+      // 背景（単色 or グラデ + 任意で写真）
+      const accent=pickColor(url,$.trim($('#color').val()), $('#useGrad').prop('checked'));
       drawBackground(ctx,w,h,accent,style,S.bgImg,+$('#bgdim').val()/100);
 
-      // 共通余白（左右/下）と上部安全帯
-      const PAD = Math.round(h*0.06);
-      const PAD_TOP = getTopSafeMargin(style, h);
-      let y = PAD_TOP;
+      // 余白（上部はテンプレにより保護帯を増減）
+      const PAD=Math.round(h*0.06);
+      const PAD_TOP=getTopSafeMargin(style,h); // 9:16時は内部で少し増やす
+      let y=PAD_TOP;
 
-      // タイトル
-      ctx.fillStyle='#fff'; ctx.font=`700 ${Math.round(h*0.06)}px system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial`;
-      y = drawWrap(ctx,title,PAD,y,w-PAD*2,Math.round(h*0.07));
+      // タイトル（大きめ＋太字）
+      ctx.fillStyle='#fff';
+      ctx.font=`700 ${Math.round(h*0.06)}px system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial`;
+      y = drawText(ctx,title,PAD,y,w-PAD*2,Math.round(h*0.07),1);
 
-      // 区切り（少し上に寄せる）
-const RULE_THICK = Math.max(2, Math.round(h*0.0018));
-const RULE_RAISE = Math.round(h*0.028); // ←数値を大きくすると、さらに“上”に寄ります
-const ruleYBase  = y;                   // drawWrap() 直後の y（タイトル直下）
-const ruleYMin   = PAD_TOP + Math.round(h*0.02); // タイトル保護帯を少し下回らないための下限
-const ruleY      = Math.max(ruleYMin, ruleYBase - RULE_RAISE);
+      // タイトル下の区切り罫（少し上に寄せて密度感を出す）
+      const RULE_THICK=Math.max(2,Math.round(h*0.0018));
+      const RULE_RAISE=Math.round(h*0.028);
+      const ruleY=Math.max(PAD_TOP+Math.round(h*0.02), y - RULE_RAISE);
+      ctx.fillStyle='rgba(255,255,255,.22)';
+      ctx.fillRect(PAD,ruleY,w-PAD*2,RULE_THICK);
+      y = ruleY + Math.round(h*0.06);
 
-ctx.fillStyle = 'rgba(255,255,255,.22)';
-ctx.fillRect(PAD, ruleY, w - PAD*2, RULE_THICK);
+      // フッター文字列とQRの必要寸法を先に見積る（本文領域を確定するため）
+      const {text:footerText, twoLines} = buildFooterText(url, hasUrl && $('#showHost').prop('checked'), $('#footerMode').val());
 
-// 本文は横線の少し下から再開
-y = ruleY + Math.round(h*0.06);
-
-      // 先にQR/フッターの必要高さ
-      const footerMode = $('#footerMode').val();
-      const showHost   = $('#showHost').prop('checked');
-      let footerText = '';
-      let twoLines = false;
-      if (hasUrl && showHost){
-        const host = safeHost(url);
-        const shortPart = shortenUrlForHuman(url);
-        const fullPart  = fullUrlForDisplay(url);
-        if (footerMode==='short') footerText = host + (shortPart? '  ·  '+shortPart : '');
-        else if (footerMode==='full2'){ footerText = host + (fullPart? '  ·  '+fullPart : ''); twoLines = true; }
-        else if (footerMode==='host') footerText = host;
-      }
-      let footerNeed = 0;
-      if (footerText){
+      let footerNeed=0;
+      if(footerText){
         ctx.font=`500 ${Math.round(h*0.03)}px system-ui`;
-        const footerLH = Math.round(ctx.measureText('M').width*1.6);
-        footerNeed = twoLines ? footerLH*2 : footerLH;
+        const lh=Math.round(ctx.measureText('M').width*1.6);
+        footerNeed=twoLines?lh*2:lh;
       }
+
       let qrCanvas=null, qrBlockW=0, qrPad=7, qrNeed=0;
-      if ($('#withQR').prop('checked') && hasUrl){
-        qrCanvas = makeQRCanvas(url, Math.max(280, Math.round(Math.min(w,h)*0.26)));
-        qrBlockW = qrCanvas ? (qrCanvas.width + qrPad*2) : 0;
-        qrNeed = qrCanvas ? (qrCanvas.height + qrPad*2) : 0;
+      if($('#withQR').prop('checked') && hasUrl){
+        // QRはキャンバスの短辺に対して相対サイズ（最小280px）
+        qrCanvas=makeQRCanvas(url, Math.max(280, Math.round(Math.min(w,h)*0.26)));
+        qrBlockW=qrCanvas.width+qrPad*2;
+        qrNeed=qrCanvas.height+qrPad*2;
       }
-      const bottomReserve = Math.max(footerNeed, qrNeed) + 12;
-      const yMax = h - PAD - bottomReserve;
 
-      // 用途別（行数自動フィット）
-      const mode = $('#mode').val();
-      if (mode==='free'){
-        const bullets = linesFromTextarea('#bullets');
-        drawAutoList(ctx, bullets.map(t=>'• '+t), PAD, y, w-PAD*2, yMax, Math.round(h*0.035), 18, 1.45);
-      } else if (mode==='profile'){
-        const sub = $('#pf-sub').val();
-        const l2 = $('#pf-l2').val(); const l3 = $('#pf-l3').val();
-        if(sub){ ctx.fillStyle='#cbd5e1'; ctx.font=`500 ${Math.round(h*0.04)}px system-ui`;
-                 y = drawWrap(ctx, sub, PAD, y, w-PAD*2, Math.round(h*0.052)); }
-        const chips = [url, l2, l3].filter(Boolean).map(u=> safeHost(u)).filter(Boolean);
-        if(chips.length){ y+=Math.round(h*0.012); drawChips(ctx, chips, PAD, y, w-PAD*2, Math.round(h*0.038)); y+=Math.round(h*0.06); }
-        if(!hasUrl){ url = l2 || l3 || ''; }
-      } else if (mode==='place'){
+      // 本文が使える最大Y（これ以上はフッター/QRに被る）
+      const yMax=h-PAD-Math.max(footerNeed,qrNeed)-12;
+
+      // 用途別に本文を描画（行数は自動縮小）
+      const mode=$('#mode').val();
+      if(mode==='free'){
+        drawAutoList(ctx, lines('#bullets').map(t=>'• '+t), PAD,y,w-PAD*2,yMax, Math.round(h*0.035),18,1.45);
+      }else if(mode==='profile'){
+        const sub=$('#pf-sub').val(), l2=$('#pf-l2').val(), l3=$('#pf-l3').val();
+        if(sub){
+          ctx.fillStyle='#cbd5e1';
+          ctx.font=`500 ${Math.round(h*0.04)}px system-ui`;
+          y=drawText(ctx,sub,PAD,y,w-PAD*2,Math.round(h*0.052),1);
+        }
+        const chips=[url,l2,l3].filter(Boolean).map(safeHost).filter(Boolean);
+        if(chips.length){
+          y+=Math.round(h*0.012);
+          drawChips(ctx, chips, PAD, y, w-PAD*2, Math.round(h*0.038));
+          y+=Math.round(h*0.06);
+        }
+        if(!hasUrl) url=l2||l3||'';
+      }else if(mode==='place'){
         const addr=$('#pl-addr').val(), hours=$('#pl-hours').val(), tel=$('#pl-tel').val();
-        if(addr){ drawBadge(ctx, '📍 '+addr, PAD, y); y+=Math.round(h*0.06); }
-        if(hours){ drawBadge(ctx, '🕒 '+hours, PAD, y); y+=Math.round(h*0.06); }
-        if(tel){ drawBadge(ctx, '☎ '+tel, PAD, y); y+=Math.round(h*0.06); }
-      } else if (mode==='howto'){
-        const steps = linesFromTextarea('#ht-steps');
-        drawAutoList(ctx, steps.map((s,i)=>(i+1)+'. '+s), PAD, y, w-PAD*2, yMax, Math.round(h*0.036), 18, 1.45);
-      } else if (mode==='check'){
-        const items = linesFromTextarea('#cl-items');
-        drawAutoList(ctx, items.map(it=>'□ '+it), PAD, y, w-PAD*2, yMax, Math.round(h*0.036), 18, 1.45);
+        if(addr){ drawBadge(ctx,'📍 '+addr,PAD,y); y+=Math.round(h*0.06); }
+        if(hours){ drawBadge(ctx,'🕒 '+hours,PAD,y); y+=Math.round(h*0.06); }
+        if(tel){ drawBadge(ctx,'☎ '+tel,PAD,y); y+=Math.round(h*0.06); }
+      }else if(mode==='howto'){
+        drawAutoList(ctx, lines('#ht-steps').map((s,i)=>(i+1)+'. '+s), PAD,y,w-PAD*2,yMax, Math.round(h*0.036),18,1.45);
+      }else if(mode==='check'){
+        drawAutoList(ctx, lines('#cl-items').map(s=>'□ '+s), PAD,y,w-PAD*2,yMax, Math.round(h*0.036),18,1.45);
       }
 
-      // フッター（URLが無い場合は描かない）
-      if (footerText){
+      // 右下のフッター（テキスト）とQRを重ならないように配置
+      if(footerText){
         ctx.fillStyle='rgba(255,255,255,.85)';
         ctx.font=`500 ${Math.round(h*0.03)}px system-ui`;
         const gap=14;
-        const footerMaxW = w - PAD - (PAD + (qrBlockW ? qrBlockW + gap : 0));
+        const footerMaxW = w - PAD - (PAD + (qrCanvas ? qrBlockW + gap : 0));
         drawFooter(ctx, footerText, PAD, h-PAD, footerMaxW, twoLines);
       }
-      // QR
-      if (qrCanvas){
-        const s = qrCanvas.width;
-        ctx.save(); ctx.imageSmoothingEnabled=false;
+
+      if(qrCanvas){
+        const s=qrCanvas.width;
+        ctx.save();
+        ctx.imageSmoothingEnabled=false; // QRの滲み防止
         ctx.fillStyle='rgba(255,255,255,0.98)';
-        roundRect(ctx, w - PAD - s - qrPad*2, h - PAD - s - qrPad*2, s + qrPad*2, s + qrPad*2, 12);
-        ctx.drawImage(qrCanvas, w - PAD - s - qrPad, h - PAD - s - qrPad);
+        roundRect(ctx, w-PAD-s-qrPad*2, h-PAD-s-qrPad*2, s+qrPad*2, s+qrPad*2, 12);
+        ctx.drawImage(qrCanvas, w-PAD-s-qrPad, h-PAD-s-qrPad);
         ctx.restore();
       }
 
-      $('#status').text('カード生成OK'); $('#dl').empty();
-    }catch(e){ console.error(e); $('#status').text('エラー: '+e.message); }
+      $('#status').text('カード生成OK');
+      $('#dl').empty();
+    }catch(e){
+      console.error(e);
+      $('#status').text('エラー: '+e.message);
+    }
   });
 
-  // ===== 保存 / 共有 =====
-  $('#save').on('click', async function(){
+  /* -----------------------------
+     保存 / 共有（Web Share API 対応）
+     - ブラウザがファイル共有に対応していなければダウンロード or 画像表示にフォールバック
+     ----------------------------- */
+  $('#save').on('click', async ()=>{
     try{
-      const dataURL = $('#cv').get(0).toDataURL('image/png');
-      const blob = await (await fetch(dataURL)).blob();
-      const file = new File([blob], 'sharecard.png', {type:'image/png'});
-      if (navigator.canShare && navigator.canShare({files:[file]})) {
+      const dataURL=$('#cv').get(0).toDataURL('image/png');  // PNGでエクスポート
+      const blob=await (await fetch(dataURL)).blob();        // DataURL→Blob 変換
+      const file=new File([blob],'sharecard.png',{type:'image/png'});
+
+      if(navigator.canShare && navigator.canShare({files:[file]})){
         await navigator.share({files:[file], title:'ShareCard'});
-        $('#status').text('共有シートを開きました'); return;
+        $('#status').text('共有シートを開きました');
+        return;
       }
-      if ('download' in HTMLAnchorElement.prototype){
-        const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='sharecard.png';
+      if('download' in HTMLAnchorElement.prototype){
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='sharecard.png';
         document.body.appendChild(a); a.click(); a.remove();
-        $('#status').text('ダウンロード開始'); return;
+        $('#status').text('ダウンロード開始');
+        return;
       }
+      // どれも不可な場合、ページ内に画像として表示
       $('#dl').html('<img alt="generated card" src="'+dataURL+'">');
-      $('#dl')[0].scrollIntoView({behavior:'smooth', block:'start'});
-    }catch(e){ alert('保存でエラー: '+e.message); }
+      $('#dl')[0].scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){
+      alert('保存でエラー: '+e.message);
+    }
   });
 
-  // ===== 履歴 =====
-  $('#savePreset').on('click', function(){
-    const name = $.trim($('#presetName').val()) || genDefaultName();
-    const key  = LS_PREFIX + name;
-    const data = { ts: Date.now(), state: getStateForSave() };
-    localStorage.setItem(key, JSON.stringify(data));
+  /* -----------------------------
+     履歴（localStorage）
+     - 現在のフォーム値をスナップショット保存
+     - テーブルに一覧表示、読み込み/再生成/削除が可能
+     ----------------------------- */
+  $('#savePreset').on('click', ()=>{
+    const name=$.trim($('#presetName').val())||defName();
+    const key=LS+name;
+    localStorage.setItem(key, JSON.stringify({ ts:Date.now(), state:getState() }));
     refreshHistory();
     $('#presetName').val('');
   });
-  $('#clearAll').on('click', function(){
+
+  $('#clearAll').on('click', ()=>{
     if(!confirm('履歴を全削除しますか？')) return;
-    const keys=[]; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith(LS_PREFIX)) keys.push(k); }
-    keys.forEach(k=>localStorage.removeItem(k));
+    const del=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k.startsWith(LS)) del.push(k);
+    }
+    del.forEach(k=>localStorage.removeItem(k));
     refreshHistory();
   });
-  $('#histBody').on('click', 'button[data-act]', function(){
-    const act=$(this).data('act'), key=$(this).closest('tr').data('key');
-    const raw = localStorage.getItem(key); if(!raw) return;
-    const obj = JSON.parse(raw||'{}');
-    if (act==='load'){ setStateToForm(obj.state); $('#status').text('設定を読み込みました'); }
-    else if (act==='regen'){ setStateToForm(obj.state); $('#gen').click(); }
-    else if (act==='del'){ if(confirm('この保存を削除しますか？')){ localStorage.removeItem(key); refreshHistory(); } }
-  });
-  refreshHistory();
 
-  // ===== State <-> Form =====
-  function getStateForSave(){
+  $('#histBody').on('click','button[data-act]',function(){
+    const act=$(this).data('act');
+    const key=$(this).closest('tr').data('key');
+    const raw=localStorage.getItem(key);
+    if(!raw) return;
+    const obj=JSON.parse(raw||'{}');
+    if(act==='load'){ setState(obj.state); $('#status').text('設定を読み込みました'); }
+    else if(act==='regen'){ setState(obj.state); $('#gen').click(); }
+    else if(act==='del'){ if(confirm('この保存を削除しますか？')){ localStorage.removeItem(key); refreshHistory(); } }
+  });
+
+  refreshHistory(); // 初回一覧
+
+  /* ================================
+     ユーティリティ関数群
+     ================================ */
+
+  // 複数行テキストエリア→配列（先頭の記号は除去）
+  const lines = sel => $(sel).val().split(/\r?\n/).map(s=>s.replace(/^[-*・●\s]+/,'').trim()).filter(Boolean);
+
+  // 2桁ゼロ埋め
+  const pad = n => (n<10?'0':'')+n;
+
+  // デフォルトの保存名（例: 8/11 09:30）
+  const defName = ()=>{
+    const d=new Date(); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  // HTMLエスケープ（履歴テーブル出力用）
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // URLからホスト名のみ抽出（www.除去）
+  const safeHost = u=>{ try{ return new URL(u).host.replace(/^www\./,''); }catch{ return ''; } };
+
+  /**
+   * 「1080x1350」などのプリセット or カスタム値 → {w,h}
+   * - ratio が "custom" の場合は #cusW / #cusH を参照
+   */
+  function parseRatio(v){
+    if(v==='custom'){
+      const W=+($('#cusW').val()||1080), H=+($('#cusH').val()||1350);
+      return {w:Math.max(300,W|0), h:Math.max(300,H|0)};
+    }
+    const [W,H]=v.split('x').map(Number);
+    return {w:W,h:H};
+  }
+
+  // 現在フォームの状態を収集（localStorage保存用）
+  function getState(){
     return {
-      url: $('#url').val(), title: $('#title').val(), tpl: $('#tpl').val(),
-      mode: $('#mode').val(), ratio: $('#ratio').val(), color: $('#color').val(),
-      withQR: $('#withQR').prop('checked'), showHost: $('#showHost').prop('checked'),
-      footerMode: $('#footerMode').val(), bgdim: $('#bgdim').val(),
-      free: {bullets: $('#bullets').val()},
-      profile: {sub: $('#pf-sub').val(), l2: $('#pf-l2').val(), l3: $('#pf-l3').val()},
-      place: {addr: $('#pl-addr').val(), hours: $('#pl-hours').val(), tel: $('#pl-tel').val()},
-      howto: {steps: $('#ht-steps').val()},
-      check: {items: $('#cl-items').val()}
+      url:$('#url').val(), title:$('#title').val(), tpl:$('#tpl').val(),
+      mode:$('#mode').val(), ratio:$('#ratio').val(), color:$('#color').val(),
+      withQR:$('#withQR').prop('checked'), showHost:$('#showHost').prop('checked'),
+      footerMode:$('#footerMode').val(), bgdim:$('#bgdim').val(),
+      free:{bullets:$('#bullets').val()},
+      profile:{sub:$('#pf-sub').val(), l2:$('#pf-l2').val(), l3:$('#pf-l3').val()},
+      place:{addr:$('#pl-addr').val(), hours:$('#pl-hours').val(), tel:$('#pl-tel').val()},
+      howto:{steps:$('#ht-steps').val()},
+      check:{items:$('#cl-items').val()}
     };
   }
-  function setStateToForm(s){
+
+  // 保存データをフォームへ反映（読み込み/再生成時）
+  function setState(s){
     if(!s) return;
     $('#url').val(s.url||''); $('#title').val(s.title||''); $('#tpl').val(s.tpl||'Minimal');
     $('#mode').val(s.mode||'free'); $('#ratio').val(s.ratio||'1080x1350'); $('#color').val(s.color||'');
-    $('#withQR').prop('checked', !!s.withQR); $('#showHost').prop('checked', !!s.showHost);
+    $('#withQR').prop('checked',!!s.withQR); $('#showHost').prop('checked',!!s.showHost);
     $('#footerMode').val(s.footerMode||'short'); $('#bgdim').val(s.bgdim||'40');
-    if(s.free) $('#bullets').val(s.free.bullets||'');
-    if(s.profile){ $('#pf-sub').val(s.profile.sub||''); $('#pf-l2').val(s.profile.l2||''); $('#pf-l3').val(s.profile.l3||''); }
-    if(s.place){ $('#pl-addr').val(s.place.addr||''); $('#pl-hours').val(s.place.hours||''); $('#pl-tel').val(s.place.tel||''); }
-    if(s.howto) $('#ht-steps').val(s.howto.steps||'');
-    if(s.check)  $('#cl-items').val(s.check.items||'');
-    syncBoxes();
-    $('#colorPreview').css('background', $('#color').val()||'transparent');
+    s.free && $('#bullets').val(s.free.bullets||'');
+    s.profile && ($('#pf-sub').val(s.profile.sub||''), $('#pf-l2').val(s.profile.l2||''), $('#pf-l3').val(s.profile.l3||''));
+    s.place && ($('#pl-addr').val(s.place.addr||''), $('#pl-hours').val(s.place.hours||''), $('#pl-tel').val(s.place.tel||''));
+    s.howto && $('#ht-steps').val(s.howto.steps||'');
+    s.check  && $('#cl-items').val(s.check.items||'');
+
+    // 依存UIの再描画
+    $('#mode').trigger('change');
+    $('#ratio').trigger('change'); // custom可視状態も復元
+    $('#colorPreview').css('background',$('#color').val()||'transparent');
   }
 
+  // 履歴テーブルの再描画
   function refreshHistory(){
     const rows=[];
     for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i); if(!k.startsWith(LS_PREFIX)) continue;
+      const k=localStorage.key(i);
+      if(!k.startsWith(LS)) continue;
       try{
         const obj=JSON.parse(localStorage.getItem(k)||'{}');
-        rows.push({key:k, name:k.slice(LS_PREFIX.length), ts:obj.ts||0, url:(obj.state?.url||'')});
+        rows.push({key:k, name:k.slice(LS.length), ts:obj.ts||0, url:(obj.state?.url||'')});
       }catch{}
     }
     rows.sort((a,b)=>b.ts-a.ts);
-    const $tbody = $('#histBody').empty();
-    if(!rows.length){ $tbody.append('<tr><td colspan="4" class="muted">保存はまだありません。</td></tr>'); return; }
+    const $tb=$('#histBody').empty();
+    if(!rows.length){
+      $tb.append('<tr><td colspan="4" class="muted">保存はまだありません。</td></tr>');
+      return;
+    }
     rows.forEach(r=>{
       const d=new Date(r.ts||Date.now());
       const dateStr=`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      const host = safeHost(r.url);
-      const urlChip = host ? `<span class="chip">${host}</span>` : '';
-      const tr = `
-        <tr data-key="${escapeHtml(r.key)}">
-          <td>${escapeHtml(r.name)}</td>
+      const host=safeHost(r.url);
+      const urlChip=host?`<span class="chip">${host}</span>`:'';
+      $tb.append(
+        `<tr data-key="${esc(r.key)}">
+          <td>${esc(r.name)}</td>
           <td>${urlChip}</td>
           <td>${dateStr}</td>
-          <td><div class="act">
-            <button class="ghost" data-act="load">読み込み</button>
-            <button class="ghost" data-act="regen">再生成</button>
-            <button class="ghost" data-act="del">削除</button>
-          </div></td>
-        </tr>`;
-      $tbody.append(tr);
+          <td>
+            <div class="act">
+              <button class="ghost" data-act="load">読み込み</button>
+              <button class="ghost" data-act="regen">再生成</button>
+              <button class="ghost" data-act="del">削除</button>
+            </div>
+          </td>
+        </tr>`
+      );
     });
   }
 
-  // ===== ヘルパ =====
-  function genDefaultName(){ const d=new Date(); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
-  function pad(n){ return (n<10?'0':'')+n; }
-  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-  function linesFromTextarea(sel){ return $(sel).val().split(/\r?\n/).map(s=>s.replace(/^[-*・●\s]+/,'').trim()).filter(Boolean); }
-  function safeHost(u){ try{ return new URL(u).host.replace(/^www\./,''); }catch{ return ''; } }
-  function parseRatio(v){ const [W,H]=v.split('x').map(Number); return {w:W,h:H}; }
+  /* -----------------------------
+     レイアウト/描画ヘルパ
+     ----------------------------- */
 
-  // ★ 上部安全マージン：スタイル別に余裕を持たせる
-  function getTopSafeMargin(tpl, h){
-    const base = Math.round(h*0.08);
-    switch(tpl){
-      case 'Photo':  return base + Math.round(h*0.04);
-      case 'Poster': return base + Math.round(h*0.06);
-      case 'Glass':  return base + Math.round(h*0.03);
-      case 'Bold':   return base + Math.round(h*0.02);
-      default:       return base;
-    }
+  /**
+   * スタイル別の上部安全マージン
+   * - タイトルや装飾と被らないための保護帯
+   * - 9:16（ストーリー等）は上部UIに被りやすいため少し多め
+   */
+  function getTopSafeMargin(tpl,h){
+    const b=Math.round(h*0.08);
+    const extraTpl = {Photo:.04, Poster:.06, Glass:.03, Bold:.02}[tpl] || 0;
+    const isStory = $('#ratio').val()==='1080x1920';
+    const extraStory = isStory ? .06 : 0;
+    return Math.round(h*(extraTpl+extraStory)) + b;
   }
 
-  // ★ 色決定（手動色＋グラデトグル対応）
+  /**
+   * 色の決定
+   * - manual が空: URL文字列のハッシュからHueを作り擬似的に安定色を生成
+   * - useGrad: 入力色を基準に2色グラデーションへ（明度を少しズラす）
+   */
   function pickColor(url, manual, useGrad){
-    if (!manual) {
+    if(!manual){
       const u=(url||location.href);
-      const h=Array.from(u).reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0)|0,0);
-      const hue=Math.abs(h)%360, hue2=(hue+40)%360;
+      const hash=Array.from(u).reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0)|0,0);
+      const hue=Math.abs(hash)%360, hue2=(hue+40)%360;
       return `linear-gradient(180deg, hsl(${hue},70%,18%), hsl(${hue2},70%,12%))`;
     }
-    if (useGrad) {
-      const base = cssToHsl(manual) || {h:200,s:70,l:18};
+    if(useGrad){
+      const base=cssToHsl(manual)||{h:200,s:70,l:18};
       const h1=base.h, h2=(base.h+36)%360;
-      const l1=Math.max(8, base.l-6), l2=Math.max(4, base.l-12);
+      const l1=Math.max(8,base.l-6), l2=Math.max(4,base.l-12);
       return `linear-gradient(180deg, hsl(${h1},${base.s}%,${l1}%), hsl(${h2},${base.s}%,${l2}%))`;
     }
-    return manual;
+    return manual; // 入力色をそのまま使用
   }
+
+  /**
+   * 任意のCSS色 → HSLへ変換（#hex/rgb/hsl対応）
+   * - グラデ生成時の基準色として使用
+   */
   function cssToHsl(css){
     if(!css) return null;
-    let m = css.match(/hsl[a]?\(\s*([\d.]+)[^\d]+([\d.]+)%[^\d]+([\d.]+)%/i);
-    if (m) return {h:+m[1], s:+m[2], l:+m[3]};
+    let m=css.match(/hsl[a]?\(\s*([\d.]+)[^\d]+([\d.]+)%[^\d]+([\d.]+)%/i);
+    if(m) return {h:+m[1],s:+m[2],l:+m[3]};
     let r,g,b;
-    if (css[0]==='#'){
-      const hex = css.replace('#','').trim();
-      if (hex.length===3){ r=parseInt(hex[0]+hex[0],16); g=parseInt(hex[1]+hex[1],16); b=parseInt(hex[2]+hex[2],16); }
-      else if (hex.length>=6){ r=parseInt(hex.slice(0,2),16); g=parseInt(hex.slice(2,4),16); b=parseInt(hex.slice(4,6),16); }
-    } else {
-      m = css.match(/rgba?\(\s*([\d.]+)[^\d]+([\d.]+)[^\d]+([\d.]+)/i);
-      if (m){ r=+m[1]; g=+m[2]; b=+m[3]; }
+    if(css[0]==='#'){
+      const hex=css.replace('#','').trim();
+      if(hex.length===3){ r=parseInt(hex[0]+hex[0],16); g=parseInt(hex[1]+hex[1],16); b=parseInt(hex[2]+hex[2],16); }
+      else if(hex.length>=6){ r=parseInt(hex.slice(0,2),16); g=parseInt(hex.slice(2,4),16); b=parseInt(hex.slice(4,6),16); }
+    }else{
+      m=css.match(/rgba?\(\s*([\d.]+)[^\d]+([\d.]+)[^\d]+([\d.]+)/i);
+      if(m){ r=+m[1]; g=+m[2]; b=+m[3]; }
     }
-    if (r==null) return null;
+    if(r==null) return null;
     r/=255; g/=255; b/=255;
     const max=Math.max(r,g,b), min=Math.min(r,g,b);
     let h,s,l=(max+min)/2;
     if(max===min){ h=0; s=0; }
     else{
       const d=max-min;
-      s = l>0.5 ? d/(2-max-min) : d/(max+min);
-      switch(max){
-        case r: h=(g-b)/d+(g<b?6:0); break;
-        case g: h=(b-r)/d+2; break;
-        case b: h=(r-g)/d+4; break;
-      }
+      s=l>0.5?d/(2-max-min):d/(max+min);
+      switch(max){ case r: h=(g-b)/d+(g<b?6:0); break;
+                   case g: h=(b-r)/d+2; break;
+                   default: h=(r-g)/d+4; }
       h*=60;
     }
     return {h:Math.round(h), s:Math.round(s*100), l:Math.round(l*100)};
   }
 
-  // ★ 背景描画（Photoの上部は模様を描かない）
+  /**
+   * 背景の描画
+   * - accent: 単色 or "linear-gradient(...)" 文字列
+   * - tpl: 模様の描画パターン（Photo/Bold/Poster/Glass）
+   * - bgImg: 任意の背景写真（上に暗いベールを被せて可読性確保）
+   */
   function drawBackground(ctx,w,h,accent,tpl,bgImg,dim=0.4){
-    if (accent && accent.startsWith('linear-gradient')){
+    // 1) ベース塗り（グラデ文字列なら2色を抽出してCanvas Gradientへ）
+    if(accent && accent.startsWith('linear-gradient')){
       const m=accent.match(/hsl\((.*?)\).*hsl\((.*?)\)/i);
-      if (m){ const g=ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,'hsl('+m[1]+')'); g.addColorStop(1,'hsl('+m[2]+')'); ctx.fillStyle=g; }
-      else { ctx.fillStyle='#0f172a'; }
-    } else { ctx.fillStyle=accent||'#0f172a'; }
+      if(m){
+        const g=ctx.createLinearGradient(0,0,w,h);
+        g.addColorStop(0,'hsl('+m[1]+')'); g.addColorStop(1,'hsl('+m[2]+')');
+        ctx.fillStyle=g;
+      }else{
+        ctx.fillStyle='#0f172a';
+      }
+    }else{
+      ctx.fillStyle=accent||'#0f172a';
+    }
     ctx.fillRect(0,0,w,h);
 
-    if (bgImg){
+    // 2) 背景写真（あれば全面トリミングして配置 + 暗幕）
+    if(bgImg){
       const r=Math.max(w/bgImg.naturalWidth, h/bgImg.naturalHeight);
       const iw=bgImg.naturalWidth*r, ih=bgImg.naturalHeight*r;
       ctx.drawImage(bgImg,(w-iw)/2,(h-ih)/2,iw,ih);
-      ctx.fillStyle=`rgba(0,0,0,${dim})`; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=`rgba(0,0,0,${dim})`; // 暗幕
+      ctx.fillRect(0,0,w,h);
     }
 
-    if (tpl==='Photo'){
-      const safe = Math.round(h*0.12); // タイトル保護帯
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, safe, w, h - safe); // 上部を除外
-      ctx.clip();
+    // 3) テンプレごとの装飾
+    if(tpl==='Photo'){
+      const safe=Math.round(h*0.12); // タイトル保護帯（上部は飾りを抑制）
+      ctx.save(); ctx.beginPath();
+      ctx.rect(0,safe,w,h-safe); ctx.clip();
       ctx.fillStyle='rgba(255,255,255,.06)';
       for(let i=-h;i<w;i+=Math.round(h*0.12)) ctx.fillRect(i,0,2,h);
       ctx.restore();
-    } else if (tpl==='Bold'){
+    }else if(tpl==='Bold'){
       ctx.fillStyle='rgba(255,255,255,.08)';
       roundRect(ctx, Math.round(w*0.05), Math.round(h*0.1), Math.round(w*0.9), Math.round(h*0.8), 28);
-    } else if (tpl==='Poster'){
-      ctx.save();
-      ctx.globalAlpha=0.18; ctx.fillStyle='#fff';
-      ctx.translate(w*0.1, h*0.1);
-      ctx.rotate(-Math.PI/9);
-      for(let i=0;i<5;i++){ ctx.fillRect(i* w*0.22, -h, w*0.06, h*3); }
+    }else if(tpl==='Poster'){
+      // 斜めストライプ + 右上から放射のハイライト
+      ctx.save(); ctx.globalAlpha=0.18; ctx.fillStyle='#fff';
+      ctx.translate(w*0.1,h*0.1); ctx.rotate(-Math.PI/9);
+      for(let i=0;i<5;i++) ctx.fillRect(i*w*0.22,-h,w*0.06,h*3);
       ctx.restore();
       const rg=ctx.createRadialGradient(w*0.85,h*0.15,10, w*0.85,h*0.15, Math.max(w,h)*0.7);
       rg.addColorStop(0,'rgba(255,255,255,.18)'); rg.addColorStop(1,'rgba(255,255,255,0)');
       ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(w*0.85,h*0.15,Math.max(w,h)*0.7,0,Math.PI*2); ctx.fill();
-    } else if (tpl==='Glass'){
+    }else if(tpl==='Glass'){
+      // ガラス板風の面と光の筋
       ctx.fillStyle='rgba(255,255,255,.08)';
       roundRect(ctx, Math.round(w*0.04), Math.round(h*0.08), Math.round(w*0.92), Math.round(h*0.84), 22);
       const lg=ctx.createLinearGradient(0,0,w,h);
@@ -638,111 +807,189 @@ y = ruleY + Math.round(h*0.06);
     }
   }
 
-  function drawWrap(ctx,text,x,y,maxW,lh){
-    const words=String(text).split(/\s+/); let line='';
-    for(let i=0;i<words.length;i++){
-      const test=line?line+' '+words[i]:words[i];
-      if(ctx.measureText(test).width>maxW){ ctx.fillText(line,x,y); line=words[i]; y+=lh; } else line=test;
-    }
-    ctx.fillText(line,x,y); return y+lh;
-  }
-  function drawBullet(ctx,text,x,y,maxW,lh){
-    const words=String(text).split(/\s+/); let line='';
+  /**
+   * 折り返し描画（drawWrap/drawBulletの統合版）
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {string} text  描く文字列
+   * @param {number} x     左端
+   * @param {number} y     ベースラインY
+   * @param {number} maxW  1行の最大幅
+   * @param {number} lh    行送り（px）
+   * @param {number} tight 次行へ進む倍率（箇条書きは0.95でやや詰める）
+   * @returns {number} 次の描画開始Y
+   */
+  function drawText(ctx,text,x,y,maxW,lh,tight=1){
+    const words=String(text).split(/\s+/);
+    let line='';
     for(let i=0;i<words.length;i++){
       const t=line?line+' '+words[i]:words[i];
-      if(ctx.measureText(t).width>maxW){ ctx.fillText(line,x,y); line=words[i]; y+=lh; } else line=t;
+      if(ctx.measureText(t).width>maxW){
+        ctx.fillText(line,x,y);
+        line=words[i];
+        y+=lh;
+      }else{
+        line=t;
+      }
     }
-    ctx.fillText(line,x,y); return y+lh*0.95;
+    ctx.fillText(line,x,y);
+    return y+lh*tight;
   }
-  function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fill(); }
 
-  // バッジ（場所/営業時間などで使用）
+  // 角丸矩形（fill）
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /**
+   * バッジ（住所/営業時間などのラベル）
+   * - 現在のフォントサイズを少し小さめにして横長の丸角背景を敷く
+   */
   function drawBadge(ctx,text,x,y){
-    const padX=14, padY=8;
-    ctx.font = ctx.font.replace(/\d+px/, m=>Math.max(22, parseInt(m)*0.6|0)+'px');
-    const w = ctx.measureText(text).width + padX*2;
-    const h = Math.round(ctx.measureText('M').width*2.6) + padY;
-    ctx.fillStyle='rgba(255,255,255,.12)'; roundRect(ctx, x, y, Math.min(900,w), h, 12);
-    ctx.fillStyle='#fff'; ctx.fillText(text, x+padX, y + h - padY*0.8);
+    const padX=14,padY=8;
+    ctx.font=ctx.font.replace(/\d+px/,m=>Math.max(22, parseInt(m)*0.6|0)+'px');
+    const w=ctx.measureText(text).width+padX*2;
+    const h=Math.round(ctx.measureText('M').width*2.6)+padY;
+    ctx.fillStyle='rgba(255,255,255,.12)';
+    roundRect(ctx, x, y, Math.min(900,w), h, 12);
+    ctx.fillStyle='#fff';
+    ctx.fillText(text, x+padX, y + h - padY*0.8);
   }
 
+  /**
+   * チップ（プロフィール用のリンク群）
+   * - 幅で折り返し、行送りは少し余裕を持たせる
+   */
   function drawChips(ctx, items, x, y, maxW, lineH){
-    let cx=x, cy=y; ctx.fillStyle='#e5e7eb'; ctx.font=`500 ${Math.max(18, Math.round(lineH*0.9))}px system-ui`;
+    let cx=x, cy=y;
+    ctx.fillStyle='#e5e7eb';
+    ctx.font=`500 ${Math.max(18, Math.round(lineH*0.9))}px system-ui`;
     items.forEach(t=>{
-      const padX=12, padY=6; const w=ctx.measureText(t).width+padX*2, h=lineH+padY*0.5;
-      if (cx + w > x + maxW){ cx = x; cy += h + 8; }
-      ctx.fillStyle='rgba(255,255,255,.12)'; roundRect(ctx, cx, cy-h+4, w, h, 999);
-      ctx.fillStyle='#fff'; ctx.fillText(t, cx+padX, cy);
-      cx += w + 8;
+      const padX=12,padY=6;
+      const w=ctx.measureText(t).width+padX*2, h=lineH+padY*0.5;
+      if(cx+w>x+maxW){ cx=x; cy+=h+8; }
+      ctx.fillStyle='rgba(255,255,255,.12)';
+      roundRect(ctx, cx, cy-h+4, w, h, 999);
+      ctx.fillStyle='#fff';
+      ctx.fillText(t, cx+padX, cy);
+      cx+=w+8;
     });
-    return cy + 10;
+    return cy+10;
   }
-  function drawFooter(ctx, text, x, baseY, maxW, twoLines){
-    if (!twoLines){ return drawTrimmedText(ctx, text, x, baseY, maxW); }
-    const lines = wrapToTwoLines(ctx, text, maxW);
-    const lh = Math.round(ctx.measureText('M').width*1.6);
-    if (lines.length===2){ ctx.fillText(lines[0], x, baseY - lh); ctx.fillText(lines[1], x, baseY); }
-    else { ctx.fillText(lines[0], x, baseY); }
+
+  /**
+   * フッター描画（1行 or 2行）
+   * - 2行モードはURLの区切り文字で見やすく折り返し
+   */
+  function drawFooter(ctx,text,x,baseY,maxW,twoLines){
+    if(!twoLines) return drawTrimmed(ctx,text,x,baseY,maxW);
+    const lines=wrap2(ctx,text,maxW);
+    const lh=Math.round(ctx.measureText('M').width*1.6);
+    if(lines.length===2){ ctx.fillText(lines[0],x,baseY-lh); ctx.fillText(lines[1],x,baseY); }
+    else { ctx.fillText(lines[0],x,baseY); }
   }
-  function drawTrimmedText(ctx, text, x, y, maxW){
-    let t = String(text);
-    while (ctx.measureText(t).width > maxW && t.length > 1) t = t.slice(0,-2) + '…';
-    ctx.fillText(t, x, y);
+
+  // はみ出したら末尾を「…」で詰める
+  function drawTrimmed(ctx,text,x,y,maxW){
+    let t=String(text);
+    while(ctx.measureText(t).width>maxW && t.length>1) t=t.slice(0,-2)+'…';
+    ctx.fillText(t,x,y);
   }
-  function wrapToTwoLines(ctx, text, maxW){
-    const src = String(text);
-    const breaks = /[\/\?\&\-\._]/;
-    let line = '', lines = [];
-    for (let i=0;i<src.length;i++){
-      const ch = src[i], test = line + ch;
-      if (ctx.measureText(test).width > maxW){
-        if (breaks.test(line.slice(-1))) { lines.push(line.slice(0,-1)); line = ch; }
-        else { lines.push(line); line = ch; }
-        if (lines.length === 2){
-          let last = lines.pop();
-          while (ctx.measureText(last + '…').width > maxW && last.length>1) last = last.slice(0,-1);
-          lines.push(last + '…'); return lines;
+
+  // 2行折り返しの簡易実装（/ ? & - . _ などで折れやすい）
+  function wrap2(ctx,text,maxW){
+    const src=String(text), breaks=/[\/\?\&\-\._]/;
+    let line='', out=[];
+    for(let i=0;i<src.length;i++){
+      const ch=src[i], test=line+ch;
+      if(ctx.measureText(test).width>maxW){
+        out.push(breaks.test(line.slice(-1))?line.slice(0,-1):line);
+        line=ch;
+        if(out.length===2){
+          let last=out.pop();
+          while(ctx.measureText(last+'…').width>maxW && last.length>1) last=last.slice(0,-1);
+          out.push(last+'…');
+          return out;
         }
-      }else{ line = test; }
+      }else line=test;
     }
-    if (line) lines.push(line);
-    if (lines.length>2){ lines=[lines[0], lines.slice(1).join('')]; }
-    return lines;
+    if(line) out.push(line);
+    if(out.length>2) out=[out[0], out.slice(1).join('')];
+    return out;
   }
+
+  /**
+   * 箇条書きの自動レイアウト
+   * - 行が溢れる場合はフォントサイズを1pxずつ縮めて調整
+   * - それでも溢れた分は「…他 n 件」で通知
+   */
   function drawAutoList(ctx, items, x, y, maxW, yMax, basePx, minPx, lhFactor){
-    if (!items.length) return y;
-    let px = basePx, lh = Math.round(px*lhFactor);
-    while ((y + items.length*lh) > yMax && px > minPx){
-      px -= 1; lh = Math.round(px*lhFactor);
+    if(!items.length) return y;
+    let px=basePx, lh=Math.round(px*lhFactor);
+    while((y+items.length*lh)>yMax && px>minPx){ px--; lh=Math.round(px*lhFactor); }
+    ctx.fillStyle='#e5e7eb';
+    ctx.font=`500 ${px}px system-ui,-apple-system,Segoe UI`;
+    let shown=0;
+    for(let i=0;i<items.length;i++){
+      if(y+lh*0.95>yMax) break;
+      y=drawText(ctx,items[i],x,y,maxW,lh,0.95);
+      shown++;
     }
-    ctx.fillStyle='#e5e7eb'; ctx.font=`500 ${px}px system-ui,-apple-system,Segoe UI`;
-    let shown = 0;
-    for (let i=0;i<items.length;i++){
-      if (y + lh*0.95 > yMax){ break; }
-      y = drawBullet(ctx, items[i], x, y, maxW, lh); shown++;
-    }
-    if (shown < items.length){
+    if(shown<items.length){
       ctx.fillStyle='#cbd5e1';
-      ctx.font=`500 ${Math.max(minPx, px-1)}px system-ui`;
-      const rest = items.length - shown;
-      const note = `…他 ${rest} 件`;
-      if (y + lh <= yMax) ctx.fillText(note, x, Math.min(yMax, y + lh*0.9));
+      ctx.font=`500 ${Math.max(minPx,px-1)}px system-ui`;
+      const rest=items.length-shown;
+      const note=`…他 ${rest} 件`;
+      if(y+lh<=yMax) ctx.fillText(note,x,Math.min(yMax,y+lh*0.9));
       $('#status').text(`カード生成OK（残り${rest}行は入り切らず）`);
     }
     return y;
   }
 
-  function shortenUrlForHuman(u){ try{ const url=new URL(u); let p=url.pathname.replace(/\/$/,''); if(p.length>28)p=p.slice(0,25)+'…'; return url.pathname==='/'?'/':(p+(url.search?' ?':'')); }catch{ return ''; } }
-  function fullUrlForDisplay(u){ try{ const url=new URL(u); const p=decodeURI(url.pathname+(url.search||'')); return p || '/'; }catch{ return u; } }
+  /**
+   * フッター文言をモードに応じて構築
+   * - short: example.com /path? → 1行
+   * - full2: example.com /full/path?query → 2行まで
+   * - host: example.com のみ
+   */
+  function buildFooterText(url, show, mode){
+    if(!show || !url) return {text:'', twoLines:false};
+    const host=safeHost(url), short=shortHuman(url), full=fullDisp(url);
+    return mode==='host' ? {text:host,twoLines:false}
+         : mode==='full2'? {text:host+(full?'  ·  '+full:''), twoLines:true}
+                         : {text:host+(short?'  ·  '+short:''), twoLines:false};
+  }
 
-  function makeQRCanvas(text, size){
-    const target = Math.max(200, size|0);
-    if (window.QRious){
-      const qr = new QRious({ value:text, size:target, level:'H', background:'white', foreground:'black' });
-      return qr.canvas;
+  // 人間に見やすい短縮パス（/ と ? の有無だけ添える）
+  const shortHuman=u=>{ try{
+    const url=new URL(u); let p=url.pathname.replace(/\/$/,'');
+    if(p.length>28) p=p.slice(0,25)+'…';
+    return url.pathname==='/'?'/':(p+(url.search?' ?':''));
+  }catch{ return ''; } };
+
+  // フルパス（日本語パスも decodeURI で読みやすく）
+  const fullDisp=u=>{ try{
+    const url=new URL(u); const p=decodeURI(url.pathname+(url.search||'')); return p || '/';
+  }catch{ return u; } };
+
+  /**
+   * QRコードのCanvas生成
+   * - Qriousがあれば高品位なQR。無ければ「QR disabled」プレースホルダ。
+   */
+  function makeQRCanvas(text,size){
+    const target=Math.max(200,size|0);
+    if(window.QRious){
+      return new QRious({value:text,size:target,level:'H',background:'white',foreground:'black'}).canvas;
     }
     const cv=document.createElement('canvas'); cv.width=cv.height=target;
-    const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,target,target);
+    const c=cv.getContext('2d');
+    c.fillStyle='#fff'; c.fillRect(0,0,target,target);
     c.fillStyle='#000'; c.font=Math.round(target*0.09)+'px system-ui'; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('QR disabled', target/2, target/2);
     return cv;
